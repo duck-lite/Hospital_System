@@ -16,6 +16,13 @@
                         <span>待诊患者列表</span>
                     </el-menu-item>
 
+                    <el-menu-item index="/doctor/current-patient">
+                        <el-icon>
+                            <User />
+                        </el-icon>
+                        <span>当前患者信息</span>
+                    </el-menu-item>
+
                     <el-menu-item index="/doctor/diagnose">
                         <el-icon>
                             <Picture />
@@ -47,7 +54,7 @@
 </template>  
 
 <script setup>
-import { Monitor, Picture, Document } from '@element-plus/icons-vue'
+import { Monitor, Picture, Document, User } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()

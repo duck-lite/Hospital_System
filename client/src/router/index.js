@@ -15,11 +15,24 @@ const router = createRouter({
             name: 'Doctor',
             component: () => import('../views/Doctor/DoctorLayout.vue'),
             children: [
-                // 把这里改掉
+                {
+                    path: '',
+                    redirect: '/doctor/patients'
+                },
+                {
+                    path: 'patients',
+                    name: 'DoctorPatients',
+                    component: () => import('../views/Doctor/Patients.vue')
+                },
                 {
                     path: 'diagnose', // 访问地址是 /doctor/diagnose
                     name: 'DoctorDiagnose',
                     component: () => import('../views/Doctor/Diagnose.vue')
+                },
+                {
+                    path: 'current-patient',
+                    name: 'DoctorCurrentPatient',
+                    component: () => import('../views/Doctor/CurrentPatient.vue')
                 }
             ]
         },

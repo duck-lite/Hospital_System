@@ -27,8 +27,8 @@
                     <el-divider />
 
                     <div class="patient-info">
-                        <p><strong>当前患者：</strong>张三 (ID: P-2026001)</p>
-                        <p><strong>影像类型：</strong>胸部 CT</p>
+                        <p><strong>当前患者：</strong>{{ patientName }} (ID: {{ patientId }})</p>
+                        <p><strong>影像类型：</strong>{{ imageType }}</p>
                     </div>
 
                     <el-button type="primary" size="large" :loading="loading" @click="startDiagnosis" class="start-btn">
@@ -54,9 +54,51 @@
 </template>
   
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+
+const STORAGE_KEY = 'doctor_current_patient'
+
+const patientName = computed(() => {
+    const v = route.query.patientName
+    return typeof v === 'string' && v.trim() ? v : '张三'
+})
+
+const patientId = computed(() => {
+    const v = route.query.patientId
+    return typeof v === 'string' && v.trim() ? v : 'P-2026001'
+})
+
+const imageType = computed(() => {
+    const v = route.query.imageType
+    return typeof v === 'string' && v.trim() ? v : '胸部 CT'
+})
+
+watchEffect(() => {
+    const recordId = route.query.recordId
+    const patientIdQ = route.query.patientId
+    const patientNameQ = route.query.patientName
+    const imageTypeQ = route.query.imageType
+
+    if (typeof recordId !== 'string' || !recordId.trim()) return
+
+    try {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+                recordId: recordId,
+                patientId: typeof patientIdQ === 'string' ? patientIdQ : '',
+                patientName: typeof patientNameQ === 'string' ? patientNameQ : '',
+                imageType: typeof imageTypeQ === 'string' ? imageTypeQ : ''
+            })
+        )
+    } catch (e) {
+    }
+})
 
 // 状态定义
 const loading = ref(false)     // 是否正在分析

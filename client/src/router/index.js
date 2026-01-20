@@ -12,29 +12,8 @@ const router = createRouter({
         // 徐星航 - 医生工作站
         {
             path: '/doctor',
-            name: 'Doctor',
-            component: () => import('../views/Doctor/DoctorLayout.vue'),
-            children: [
-                {
-                    path: '',
-                    redirect: '/doctor/patients'
-                },
-                {
-                    path: 'patients',
-                    name: 'DoctorPatients',
-                    component: () => import('../views/Doctor/Patients.vue')
-                },
-                {
-                    path: 'diagnose', // 访问地址是 /doctor/diagnose
-                    name: 'DoctorDiagnose',
-                    component: () => import('../views/Doctor/Diagnose.vue')
-                },
-                {
-                    path: 'current-patient',
-                    name: 'DoctorCurrentPatient',
-                    component: () => import('../views/Doctor/CurrentPatient.vue')
-                }
-            ]
+            name: 'DoctorWorkbench',
+            component: () => import('../views/Doctor/Workbench.vue')
         },
         // 洪澍雨 - 管理员系统
         {

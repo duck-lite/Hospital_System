@@ -8,6 +8,17 @@ const router = createRouter({
             path: '/',
             redirect: '/login' // 默认跳去登录页 (后续再写)
         },
+        {
+
+            path: '/login',
+            name: 'Login',
+            component: () => import('../views/Login/loginTo.vue')
+        },
+        {
+            path: '/register',
+            name: 'Register',
+            component: () => import('../views/Login/Register.vue')
+        },
         // 徐星航 - 医生工作站
         // 徐星航 - 医生工作站
         {

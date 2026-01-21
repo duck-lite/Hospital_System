@@ -536,8 +536,9 @@ def get_waiting_queue(waiting_room_id):
 @admin_bp.route('/waiting/call', methods=['POST'])
 def call_patient():
     """
-    呼叫患者
+    管理员呼叫患者（从候诊室呼叫进入诊室）
     参数：reg_id, room_id (诊室ID)
+    流程：患者状态从"待诊"变为"就诊中"，此时医生页面才能看到该患者
     """
     try:
         data = request.json
@@ -561,14 +562,14 @@ def call_patient():
             if schedule:
                 room_id = schedule.room_id
         
-        # 创建或更新分诊记录
+        # 创建或更新分诊记录，状态设为"已进入"（表示已进入诊室候诊区）
         triage = TriageRecord.query.filter_by(
             patient_id=reg.patient_id,
             waiting_room_id=reg.waiting_room_id
         ).order_by(TriageRecord.triage_time.desc()).first()
         
         if triage:
-            triage.call_status = '正在呼叫'
+            triage.call_status = '已进入'
             triage.triage_time = datetime.now()
             if room_id:
                 triage.room_id = room_id
@@ -581,11 +582,11 @@ def call_patient():
                 patient_id=reg.patient_id,
                 waiting_room_id=reg.waiting_room_id,
                 room_id=room_id,
-                call_status='正在呼叫'
+                call_status='已进入'
             )
             db.session.add(triage)
         
-        # 更新挂号状态为就诊中
+        # 更新挂号状态为"就诊中"（此时医生页面才能看到）
         reg.status = '就诊中'
         
         db.session.commit()
@@ -641,7 +642,7 @@ def skip_patient():
 @admin_bp.route('/waiting/confirm-enter', methods=['POST'])
 def confirm_enter():
     """
-    确认患者进入诊室
+    确认患者进入诊室（已废弃，功能合并到call_patient）
     参数：reg_id
     """
     try:
@@ -664,8 +665,8 @@ def confirm_enter():
         if triage:
             triage.call_status = '已进入'
         
-        # 挂号状态保持为就诊中（医生完成诊断后会改为已完成）
-        # reg.status = '就诊中'  # 已经是就诊中了
+        # 更新挂号状态为就诊中
+        reg.status = '就诊中'
         
         db.session.commit()
         

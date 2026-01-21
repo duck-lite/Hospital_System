@@ -30,11 +30,13 @@ def create_app():
     # 这里把你们三个人的工作分开，避免代码冲突
     from app.blueprints.doctor import doctor_bp
     from app.blueprints.admin import admin_bp
-    # from app.blueprints.patient import patient_bp # 暂时注释，等陈鹏写好再开
+    from app.blueprints.patient import patient_bp
+    from app.blueprints.auth import auth_bp
 
     app.register_blueprint(doctor_bp, url_prefix='/api/doctor')
     app.register_blueprint(admin_bp, url_prefix='/api/admin')
-    # app.register_blueprint(patient_bp, url_prefix='/api/patient')
+    app.register_blueprint(patient_bp, url_prefix='/api/patient')
+    app.register_blueprint(auth_bp, url_prefix='/api/auth')
 
     # 7. 测试路由 (确保服务器活著)
     @app.route('/')

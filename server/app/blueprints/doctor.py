@@ -27,19 +27,10 @@ def get_waiting_list():
     # 假设当前医生ID为1 (实际应从Token获取)
     current_doctor_id = 1
     
-    # 联表查询: Registration -> Schedule -> Patient
-    # 筛选: 指定医生, 状态为 '待诊' 或 '复诊'
+    # 新逻辑：只显示状态为"就诊中"的患者（即管理员已呼叫进入诊室的患者）
+    # 联表查询: Registration -> Schedule -> Patient -> TriageRecord
+    # 筛选: 指定医生, 状态为 '就诊中'
     # 排序: 按 queue_number 排序
-    
-    # 获取该医生的待诊列表
-    # SQL 逻辑: 
-    # SELECT r.*, p.*, t.call_status 
-    # FROM registration r
-    # JOIN schedule s ON r.schedule_id = s.schedule_id
-    # JOIN patient p ON r.patient_id = p.patient_id
-    # LEFT JOIN triage_record t ON r.patient_id = t.patient_id AND r.waiting_room_id = t.waiting_room_id 
-    # WHERE s.doctor_id = 1 AND r.status IN ('待诊', '复诊')
-    # ORDER BY r.queue_number ASC
     
     results = db.session.query(Registration, Patient, TriageRecord.call_status).\
         join(Schedule, Registration.schedule_id == Schedule.schedule_id).\
@@ -47,12 +38,23 @@ def get_waiting_list():
         outerjoin(TriageRecord, (Registration.patient_id == TriageRecord.patient_id) & 
                                (Registration.waiting_room_id == TriageRecord.waiting_room_id)).\
         filter(Schedule.doctor_id == current_doctor_id).\
-        filter(Registration.status.in_(['待诊', '复诊'])).\
+        filter(Registration.status == '就诊中').\
         order_by(Registration.queue_number.asc()).all()
         
     response_data = []
     
     for reg, patient, call_status in results:
+        # 根据 call_status 判断前端显示状态
+        # 已进入 -> entered (医生还未呼叫)
+        # 正在呼叫 -> calling (医生已呼叫)
+        frontend_status = 'entered'
+        if call_status == '正在呼叫':
+            frontend_status = 'calling'
+        elif call_status == '过号':
+            frontend_status = 'passed'
+        elif call_status == '已进入':
+            frontend_status = 'entered'
+        
         response_data.append({
             'id': reg.reg_id,
             'regId': reg.reg_id,
@@ -62,18 +64,22 @@ def get_waiting_list():
             'age': calculate_age(patient.birth_date, patient.id_card),
             'idCard': patient.id_card,
             'regStatus': reg.status,
-            'callStatus': 'waiting' if not call_status else ('calling' if call_status == '正在呼叫' else 'waiting'), 
-            # 前端 callStatus: waiting, calling, passed, entered
-            # 数据库 call_status: 正在呼叫, 过号, 已进入
+            'callStatus': frontend_status,
             'regTime': reg.reg_time.strftime('%Y-%m-%d %H:%M:%S') if reg.reg_time else '',
             'queueNo': reg.queue_number
         })
         
     return jsonify(response_data)
 
-# API 2: 呼叫患者 (模拟并发锁)
+# API 2: 医生呼叫患者
 @doctor_bp.route('/patients/call', methods=['POST'])
 def call_patient():
+    """
+    医生呼叫患者
+    前提：患者状态必须是"就诊中"（即管理员已呼叫进入）
+    操作：将 triage_record 的 call_status 改为"正在呼叫"
+    允许：即使患者已经是"正在呼叫"状态，也可以重复呼叫
+    """
     data = request.json
     reg_id = data.get('reg_id') or data.get('regId')
     
@@ -87,24 +93,22 @@ def call_patient():
         if not reg:
             return jsonify({'error': 'Registration not found'}), 404
             
-        if reg.status not in ['待诊', '复诊']:
-             return jsonify({'error': 'Patient status is not waiting'}), 409
+        if reg.status != '就诊中':
+             return jsonify({'error': 'Patient is not in consultation status'}), 409
              
-        # 更新 Registration 状态
-        reg.status = '就诊中'
-        
-        # 可选: 更新或创建 TriageRecord 状态为 '正在呼叫'
-        # 这里为了简化，只更新挂号单状态，前端显示“正在呼叫”通常是 UI 效果
-        # 如果需要持久化呼叫状态，应该去更新 TriageRecord
-        
         # 查找最新的 TriageRecord
         triage = TriageRecord.query.filter_by(
             patient_id=reg.patient_id, 
             waiting_room_id=reg.waiting_room_id
         ).order_by(TriageRecord.triage_time.desc()).first()
         
-        if triage:
-            triage.call_status = '正在呼叫'
+        if not triage:
+            return jsonify({'error': 'Triage record not found'}), 404
+        
+        # 允许从"已进入"或"正在呼叫"状态都可以呼叫（移除状态检查）
+        # 更新 TriageRecord 状态为"正在呼叫"
+        triage.call_status = '正在呼叫'
+        triage.triage_time = datetime.datetime.now()
             
         db.session.commit()
         
@@ -178,14 +182,14 @@ def submit_diagnosis():
         if reg:
             reg.status = '已完成'
             
-        # 3. 更新 TriageRecord 为 '已进入' 或结束状态 (可选)
-        if reg:
+            # 3. 删除 TriageRecord 记录（本次候诊已完成）
             triage = TriageRecord.query.filter_by(
                 patient_id=patient_id,
                 waiting_room_id=reg.waiting_room_id
             ).order_by(TriageRecord.triage_time.desc()).first()
+            
             if triage:
-                triage.call_status = '已进入'
+                db.session.delete(triage)
 
         db.session.commit()
         

@@ -350,7 +350,7 @@ http://localhost:5173/admin/schedule
 确保后端已启用CORS：
 
 ```python
-# server/app/__init__.py
+# server/app/LoginTo.vue
 from flask_cors import CORS
 CORS(app)
 ```

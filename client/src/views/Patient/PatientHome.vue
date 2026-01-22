@@ -338,7 +338,7 @@ const handleScheduleConfirm = async () => {
   }
 
   try {
-    // 选择候诊室（简化处理，选择第一个）
+    // 获取候诊室列表
     if (waitingRooms.value.length === 0) {
       await fetchWaitingRooms()
     }
@@ -348,7 +348,32 @@ const handleScheduleConfirm = async () => {
       return
     }
 
-    const waitingRoomId = waitingRooms.value[0].waiting_room_id
+    // 根据科室名称匹配候诊室
+    // 查找选中的排班信息
+    const selectedSchedule = availableSchedules.value.find(s => s.schedule_id === selectedScheduleId.value)
+    
+    if (!selectedSchedule) {
+      ElMessage.error('未找到排班信息')
+      return
+    }
+    
+    // 根据科室名称匹配候诊室
+    // 例如：内科 -> 内科候诊厅，放射科 -> 放射科候诊厅
+    let waitingRoomId = null
+    const deptName = selectedSchedule.dept_name
+    
+    // 尝试精确匹配（候诊室名称包含科室名称）
+    const matchedRoom = waitingRooms.value.find(room => 
+      room.room_name.includes(deptName)
+    )
+    
+    if (matchedRoom) {
+      waitingRoomId = matchedRoom.waiting_room_id
+    } else {
+      // 如果没有匹配的候诊室，使用默认候诊室（第一个）
+      waitingRoomId = waitingRooms.value[0].waiting_room_id
+      console.warn(`未找到科室 ${deptName} 对应的候诊室，使用默认候诊室`)
+    }
 
     // 调用挂号API
     const response = await registerAppointment(

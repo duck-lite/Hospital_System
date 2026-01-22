@@ -185,18 +185,36 @@ const historyList = ref([])
 const waitingList = ref([])
 const currentPatient = ref(null) // 真正进入诊室的患者
 
+// 获取当前登录的医生ID
+const getCurrentDoctorId = () => {
+    const userInfo = localStorage.getItem('userInfo')
+    if (userInfo) {
+        const user = JSON.parse(userInfo)
+        return user.user_id
+    }
+    return null
+}
+
 // 1. 获取候诊队列
 const fetchPatients = async () => {
+    const doctorId = getCurrentDoctorId()
+    if (!doctorId) {
+        ElMessage.error('未找到医生信息，请重新登录')
+        return
+    }
+    
     try {
-        const res = await fetch(`${API_BASE}/patients`)
+        const res = await fetch(`${API_BASE}/patients?doctor_id=${doctorId}`)
         const data = await res.json()
         if (res.ok) {
             waitingList.value = data
         } else {
             console.error('Fetch patients failed:', data)
+            ElMessage.error(data.error || '获取候诊队列失败')
         }
     } catch (e) {
         console.error('Network error:', e)
+        ElMessage.error('网络请求异常')
     }
 }
 

@@ -24,8 +24,11 @@ def calculate_age(birth_date, id_card=None):
 # API 1: 获取候诊队列
 @doctor_bp.route('/patients', methods=['GET'])
 def get_waiting_list():
-    # 假设当前医生ID为1 (实际应从Token获取)
-    current_doctor_id = 1
+    # 从请求参数中获取医生ID
+    current_doctor_id = request.args.get('doctor_id', type=int)
+    
+    if not current_doctor_id:
+        return jsonify({'error': 'Missing doctor_id parameter'}), 400
     
     # 新逻辑：只显示状态为"就诊中"的患者（即管理员已呼叫进入诊室的患者）
     # 联表查询: Registration -> Schedule -> Patient -> TriageRecord

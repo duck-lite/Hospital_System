@@ -30,26 +30,25 @@ def get_waiting_list():
     if not current_doctor_id:
         return jsonify({'error': 'Missing doctor_id parameter'}), 400
     
-    # 新逻辑：只显示状态为"就诊中"的患者（即管理员已呼叫进入诊室的患者）
-    # 联表查询: Registration -> Schedule -> Patient -> TriageRecord
-    # 筛选: 指定医生, 状态为 '就诊中'
-    # 排序: 按 queue_number 排序
-    
-    results = db.session.query(Registration, Patient, TriageRecord.call_status).\
+    # 简化方案：先查询所有"就诊中"的患者，然后在Python中获取最新的分诊状态
+    results = db.session.query(Registration, Patient).\
         join(Schedule, Registration.schedule_id == Schedule.schedule_id).\
         join(Patient, Registration.patient_id == Patient.patient_id).\
-        outerjoin(TriageRecord, (Registration.patient_id == TriageRecord.patient_id) & 
-                               (Registration.waiting_room_id == TriageRecord.waiting_room_id)).\
         filter(Schedule.doctor_id == current_doctor_id).\
         filter(Registration.status == '就诊中').\
         order_by(Registration.queue_number.asc()).all()
         
     response_data = []
     
-    for reg, patient, call_status in results:
+    for reg, patient in results:
+        # 查询该患者最新的分诊记录
+        triage = TriageRecord.query.filter_by(
+            patient_id=patient.patient_id,
+            waiting_room_id=reg.waiting_room_id
+        ).order_by(TriageRecord.triage_time.desc()).first()
+        
         # 根据 call_status 判断前端显示状态
-        # 已进入 -> entered (医生还未呼叫)
-        # 正在呼叫 -> calling (医生已呼叫)
+        call_status = triage.call_status if triage else None
         frontend_status = 'entered'
         if call_status == '正在呼叫':
             frontend_status = 'calling'

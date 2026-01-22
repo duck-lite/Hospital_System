@@ -58,12 +58,10 @@
                         </el-table-column>
                         <el-table-column label="操作" fixed="right">
                             <template #default="scope">
-                                <el-button size="small" type="success" @click="handleCall(scope.row)"
-                                    :disabled="scope.$index !== 0">
+                                <el-button size="small" type="success" @click="handleCall(scope.row)">
                                     呼叫
                                 </el-button>
-                                <el-button size="small" type="warning" @click="handleSkip(scope.row)"
-                                    :disabled="scope.$index !== 0">
+                                <el-button size="small" type="warning" @click="handleSkip(scope.row)">
                                     过号
                                 </el-button>
                             </template>
